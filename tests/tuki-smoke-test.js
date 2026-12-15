@@ -141,7 +141,55 @@ async function main() {
         await sleep(150);
         await page.mouse.click(10, 10);
         await sleep(150);
-        check("c) backdrop cierra Tuki", await page.$eval("#tuki-panel", panel => panel.getAttribute("aria-hidden") === "true"));
+        const estadoBackdropYFuera = await page.evaluate(() => {
+            const panel = document.querySelector("#tuki-panel");
+            const backdrop = document.querySelector("#tuki-backdrop");
+            const backdropStyle = backdrop ? getComputedStyle(backdrop) : null;
+            return {
+                panelAbierto: panel?.getAttribute("aria-hidden") === "false" && panel?.classList.contains("open"),
+                backdropNoBloqueante: Boolean(
+                    backdrop &&
+                    backdrop.getAttribute("aria-hidden") === "true" &&
+                    backdrop.classList.contains("hidden") &&
+                    backdropStyle?.display === "none" &&
+                    backdropStyle?.pointerEvents === "none"
+                )
+            };
+        });
+        check("c1) backdrop oculto y no bloqueante; clic fuera no cierra Tuki", estadoBackdropYFuera.backdropNoBloqueante && estadoBackdropYFuera.panelAbierto, JSON.stringify(estadoBackdropYFuera));
+
+        await page.click("#tuki-minimize");
+        await sleep(150);
+        const estadoMinimizado = await page.evaluate(() => {
+            const panel = document.querySelector("#tuki-panel");
+            const conv = document.querySelector("#tuki-conversation");
+            const minBtn = document.querySelector("#tuki-minimize");
+            return {
+                minimizado: Boolean(panel?.classList.contains("is-minimized") && panel?.classList.contains("open")),
+                ariaHiddenFalse: panel?.getAttribute("aria-hidden") === "false",
+                minBtnExpandedFalse: minBtn?.getAttribute("aria-expanded") === "false",
+                cuerpoOculto: conv ? getComputedStyle(conv).display === "none" : false
+            };
+        });
+        check("c2) #tuki-minimize minimiza Tuki ocultando el cuerpo", estadoMinimizado.minimizado && estadoMinimizado.ariaHiddenFalse && estadoMinimizado.minBtnExpandedFalse && estadoMinimizado.cuerpoOculto, JSON.stringify(estadoMinimizado));
+
+        await page.click("#tuki-minimize");
+        await sleep(150);
+        const estadoRestaurado = await page.evaluate(() => {
+            const panel = document.querySelector("#tuki-panel");
+            const conv = document.querySelector("#tuki-conversation");
+            const minBtn = document.querySelector("#tuki-minimize");
+            return {
+                restaurado: Boolean(!panel?.classList.contains("is-minimized") && panel?.classList.contains("open")),
+                minBtnExpandedTrue: minBtn?.getAttribute("aria-expanded") === "true",
+                cuerpoVisible: conv ? getComputedStyle(conv).display !== "none" : false
+            };
+        });
+        check("c3) #tuki-minimize restaura Tuki y su cuerpo", estadoRestaurado.restaurado && estadoRestaurado.minBtnExpandedTrue && estadoRestaurado.cuerpoVisible, JSON.stringify(estadoRestaurado));
+
+        await page.keyboard.press("Escape");
+        await sleep(150);
+        check("c4) Escape cierra Tuki", await page.$eval("#tuki-panel", panel => panel.getAttribute("aria-hidden") === "true" && !panel.classList.contains("open")));
 
         const posicionInicial = await page.$eval("#tuki-fab", fab => {
             const rect = fab.getBoundingClientRect();
@@ -262,11 +310,12 @@ async function main() {
         await page.click(".tuki-place-card");
         await sleep(250);
         const navigation = await page.$eval("#tuki-panel", panel => ({
-            closed: panel.getAttribute("aria-hidden") === "true",
+            minimized: panel.classList.contains("is-minimized") && panel.classList.contains("open") && panel.getAttribute("aria-hidden") === "false",
+            conversationPreserved: document.querySelectorAll("#tuki-conversation .tuki-message").length >= 2,
             detailVisible: !document.querySelector("#detail").classList.contains("hidden"),
             hash: window.location.hash
         }));
-        check("f) clic en tarjeta cierra Tuki", navigation.closed);
+        check("f) clic en tarjeta minimiza Tuki y conserva la conversación", navigation.minimized && navigation.conversationPreserved, JSON.stringify(navigation));
         check("f) clic en tarjeta navega al detalle", navigation.detailVisible && navigation.hash.startsWith("#detail"), JSON.stringify(navigation));
 
         const runtimeErrors = await page.evaluate(() => ({
