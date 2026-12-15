@@ -1,16 +1,16 @@
-const CACHE_NAME = "iguazu-assist-v51";
-const HISTORICAL_CACHES = ["iguazu-assist-v50", "iguazu-assist-v48", "iguazu-assist-v47"];
+const CACHE_NAME = "iguazu-assist-v52";
+const HISTORICAL_CACHES = ["iguazu-assist-v51", "iguazu-assist-v50", "iguazu-assist-v48", "iguazu-assist-v47"];
 const APP_SHELL = [
   "./",
   "./index.html",
   "./place-translations.js",
-  "./style.css?v=36",
+  "./style.css?v=37",
   "./i18n.js",
   "./data.js",
   "./agenda-eventos.js",
   "./app.js",
-  "./planificador-inteligente.js?v=32",
-  "./tuki-asistente.js?v=33",
+  "./planificador-inteligente.js?v=33",
+  "./tuki-asistente.js?v=34",
   "./manifest.json",
   "./icon.svg",
   "./icon-180.png",
@@ -113,9 +113,9 @@ function esRecursoEjecutable(url) {
 
 function esRecursoEjecutableActual(url) {
   const v = url.searchParams.get("v");
-  if (url.pathname.endsWith("style.css")) return v === "36";
-  if (url.pathname.endsWith("tuki-asistente.js")) return v === "33";
-  if (url.pathname.endsWith("planificador-inteligente.js")) return v === "32";
+  if (url.pathname.endsWith("style.css")) return v === "37";
+  if (url.pathname.endsWith("tuki-asistente.js")) return v === "34";
+  if (url.pathname.endsWith("planificador-inteligente.js")) return v === "33";
   if (
     url.pathname.endsWith("app.js") ||
     url.pathname.endsWith("i18n.js") ||

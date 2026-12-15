@@ -2151,16 +2151,26 @@ const climaPlan = contextoPlan.clima || contextoPlan.contextoAhora?.clima || cli
             .slice(0, 2);
 
         if (opcionesCubiertas.length > 0) {
-            const itemsB = opcionesCubiertas.map(l => `
+            const itemsB = opcionesCubiertas.map(l => {
+                const imgUrl = typeof obtenerImagenLugar === "function" ? obtenerImagenLugar(l) : (l.imagen || "");
+                const iconoSeguro = l.icono || "🌧️";
+                const mediaHtml = imgUrl
+                    ? `<div class="plan-b-card-media" aria-hidden="true">
+                        <img class="plan-b-card-thumb" src="${escaparAttr(typeof obtenerImagenResponsive === "function" ? obtenerImagenResponsive(imgUrl, 160) : imgUrl)}" alt="" loading="lazy" width="56" height="56" onerror="this.parentElement.outerHTML='<div class=\\'plan-card-icon plan-b-card-icon\\' aria-hidden=\\'true\\'>${iconoSeguro}</div>'" />
+                    </div>`
+                    : `<div class="plan-card-icon plan-b-card-icon" aria-hidden="true">${iconoSeguro}</div>`;
+
+                return `
                 <article class="plan-card plan-b-option-card" role="button" tabindex="0" onclick="mostrarDetalle('${escaparAttr(l.nombre)}')" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault();this.click();}">
-                    <div class="plan-card-icon">${l.icono}</div>
+                    ${mediaHtml}
                     <div class="plan-card-info">
                         <h4>${escapar(l.nombre)}</h4>
                         <p class="plan-b-option-description">${escapar(l.descripcion)}</p>
                         <span class="tag-badge">📍 ${escapar(l.ubicacion)}</span>
                     </div>
                 </article>
-            `).join("");
+            `;
+            }).join("");
 
             planBHtml = `
                 <div class="plan-b-section">

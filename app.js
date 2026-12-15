@@ -202,7 +202,7 @@ let _activarAudioConInteraccion = null; // Referencia al listener de interacció
 
 function cargarPlanificador() {
     if (planificadorLoadPromise) return planificadorLoadPromise;
-    planificadorLoadPromise = import("./planificador-inteligente.js?v=32").catch(error => {
+    planificadorLoadPromise = import("./planificador-inteligente.js?v=33").catch(error => {
         planificadorLoadPromise = null;
         console.error("No se pudo cargar el planificador.", error);
         mostrarToast(uiText("tukiError", "No se pudo cargar el planificador. Revisá tu conexión e intentá de nuevo."));
@@ -434,8 +434,12 @@ function initMenuPrincipal() {
 
     const setOpen = (open, { restoreFocus = false } = {}) => {
         if (open) {
-            if (window.TukiAsistente && window.TukiUIState?.abierto) {
-                window.TukiAsistente.cerrar();
+            if (window.TukiAsistente?.estaAbierto?.() && !window.TukiAsistente?.estaMinimizado?.()) {
+                if (typeof window.TukiAsistente.minimizar === "function") {
+                    window.TukiAsistente.minimizar();
+                } else {
+                    window.TukiAsistente.cerrar?.();
+                }
             }
             if (typeof window.cerrarFichaClima === "function") {
                 window.cerrarFichaClima();

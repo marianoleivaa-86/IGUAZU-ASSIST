@@ -189,7 +189,7 @@ img {
 .main-menu-panel {
     position: fixed;
     inset: 0;
-    z-index: 1200;
+    z-index: 1250;
     padding: 0;
     background: rgba(1, 8, 4, 0.62);
     backdrop-filter: blur(2px);
@@ -1295,30 +1295,203 @@ img {
     border-left: 3px solid #38bdf8;
     border-radius: 16px;
     background: linear-gradient(145deg, rgba(8, 28, 14, 0.94), rgba(6, 26, 13, 0.82));
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
 }
 .plan-b-header {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 7px;
+    margin-bottom: 6px;
 }
-.plan-b-header > span { font-size: 19px; }
-.plan-b-header h4 { margin: 0; color: var(--text-white); font-size: 15px; }
+.plan-b-header > span { font-size: 19px; line-height: 1; }
+.plan-b-header h4 { margin: 0; color: var(--text-white); font-size: 15px; font-weight: 700; }
 .plan-b-description {
     margin: 0 0 10px;
     color: var(--text-muted);
     font-size: 12.5px;
     line-height: 1.4;
 }
-.plan-b-options { display: flex; flex-direction: column; gap: 8px; }
+.plan-b-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Tarjeta Plan B con Flexbox fluido y responsive */
 .plan-b-option-card {
-    grid-template-columns: 32px minmax(0, 1fr);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
     margin: 0;
     cursor: pointer;
+    border-radius: 14px;
+    background: rgba(10, 36, 18, 0.75);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.2s ease, transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    grid-template-columns: none;
+}
+.plan-b-option-card:hover {
+    border-color: #38bdf8;
+    background: rgba(12, 44, 22, 0.88);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.15);
 }
 .plan-b-option-card:focus-visible {
     outline: 2px solid var(--color-lime);
     outline-offset: 3px;
+    border-color: #38bdf8;
+}
+
+/* Medios / Miniatura / Icono integrados armónicamente */
+.plan-b-card-media {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    background: linear-gradient(135deg, rgba(8, 28, 14, 0.9), rgba(12, 44, 22, 0.7));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.plan-b-card-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.plan-b-option-card .plan-card-icon,
+.plan-b-card-icon {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+/* Contenido Textual - Aprovechamiento pleno del ancho */
+.plan-b-option-card .plan-card-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.plan-b-option-card .plan-card-info h4 {
+    margin: 0 0 4px 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text-white);
+    line-height: 1.25;
+    word-break: normal;
+    overflow-wrap: break-word;
+    letter-spacing: -0.01em;
+}
+.plan-b-option-description {
+    margin: 0 0 6px 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+.plan-b-option-card .tag-badge {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #93c5fd;
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .plan-b-section {
+        padding: 12px 10px;
+        border-radius: 14px;
+    }
+    .plan-b-option-card {
+        padding: 10px 11px;
+        gap: 10px;
+        border-radius: 12px;
+    }
+    .plan-b-card-media {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        border-radius: 10px;
+    }
+    .plan-b-option-card .plan-card-icon,
+    .plan-b-card-icon {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        font-size: 22px;
+        border-radius: 10px;
+    }
+    .plan-b-option-card .plan-card-info h4 {
+        font-size: 14px;
+        line-height: 1.25;
+        margin-bottom: 3px;
+    }
+    .plan-b-option-description {
+        font-size: 11.5px;
+        line-height: 1.32;
+        margin-bottom: 5px;
+    }
+}
+
+@media (max-width: 380px) {
+    .plan-b-section {
+        padding: 10px 8px;
+    }
+    .plan-b-option-card {
+        padding: 9px 10px;
+        gap: 9px;
+    }
+    .plan-b-card-media {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+    }
+    .plan-b-option-card .plan-card-icon,
+    .plan-b-card-icon {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        font-size: 20px;
+    }
+    .plan-b-option-card .plan-card-info h4 {
+        font-size: 13.5px;
+    }
+    .plan-b-option-description {
+        font-size: 11px;
+    }
+    .plan-b-option-card .tag-badge {
+        font-size: 10.5px;
+        padding: 1px 6px;
+    }
 }
 
 /* Conector de Traslado entre Paradas */
@@ -2504,10 +2677,6 @@ input:focus-visible {
     border: 0;
 }
 
-body.tuki-open {
-    overflow: hidden;
-}
-
 .tuki-fab {
     position: fixed;
     right: 22px;
@@ -2565,35 +2734,40 @@ body.tuki-open {
 }
 
 .tuki-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 1175;
-    background: rgba(5, 29, 18, 0.42);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
-    opacity: 1;
-    transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
+    display: none;
+    pointer-events: none;
 }
 
+/* Ventana flotante de Tuki en escritorio (Dark Rainforest) */
 .tuki-panel {
+    --color-primary: #168052;
+    --color-primary-dark: #0a3d24;
+    --color-border: rgba(46, 125, 50, 0.45);
+    --radius-full: 9999px;
     position: fixed;
-    top: 0;
-    right: 0;
+    top: auto;
+    right: 22px;
+    bottom: 22px;
     z-index: 1200;
     display: flex;
     flex-direction: column;
-    width: min(430px, 100vw);
-    height: 100dvh;
-    background: #f7fbf8;
-    border-left: 1px solid rgba(22, 128, 82, 0.18);
-    box-shadow: -18px 0 48px rgba(5, 46, 27, 0.22);
-    transform: translateX(102%);
+    width: min(380px, calc(100vw - 32px));
+    height: min(560px, calc(100dvh - 44px));
+    max-height: calc(100dvh - 32px);
+    background: linear-gradient(180deg, rgba(8, 28, 14, 0.98) 0%, rgba(3, 14, 7, 0.99) 100%);
+    border: 1px solid var(--border-forest);
+    border-radius: 20px;
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.62), 0 0 24px rgba(126, 229, 41, 0.12);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
     visibility: hidden;
-    transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1), visibility 240ms;
+    transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms ease, visibility 240ms;
 }
 
 .tuki-panel.open {
-    transform: translateX(0);
+    opacity: 1;
+    transform: translateY(0) scale(1);
     visibility: visible;
     pointer-events: auto;
 }
@@ -2602,36 +2776,80 @@ body.tuki-open {
     pointer-events: none;
 }
 
+.tuki-bottomsheet-handle {
+    display: none;
+}
+
+/* Consolidated minimized panel styles */
+.tuki-panel.is-minimized {
+    bottom: 16px;
+    width: min(320px, calc(100vw - 44px));
+    height: auto;
+    min-height: 58px;
+    overflow: hidden;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    visibility: visible;
+    pointer-events: none;
+    border-radius: 16px;
+}
+
+.tuki-panel.is-minimized .tuki-bottomsheet-handle,
+.tuki-panel.is-minimized .tuki-panel-body,
+.tuki-panel.is-minimized .tuki-context-strip,
+.tuki-panel.is-minimized .tuki-conversation,
+.tuki-panel.is-minimized .tuki-quick-prompts,
+.tuki-panel.is-minimized .tuki-form,
+.tuki-panel.is-minimized .tuki-panel-footer {
+    display: none;
+}
+
+.tuki-panel.is-minimized .tuki-panel-header {
+    padding: 10px 14px;
+    border-bottom: 0;
+    pointer-events: auto;
+}
+
+.tuki-panel.is-minimized .tuki-panel-header * {
+    pointer-events: auto;
+}
+
 .tuki-panel-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 17px 18px;
-    background: linear-gradient(135deg, #0a3d24 0%, #146c43 100%);
-    color: white;
+    gap: 12px;
+    padding: 13px 16px;
+    background: linear-gradient(135deg, rgba(6, 26, 13, 0.98) 0%, rgba(13, 46, 23, 0.96) 100%);
+    border-bottom: 1px solid var(--border-forest);
+    color: var(--text-white);
+    flex-shrink: 0;
 }
 
 .tuki-panel-identity {
     display: flex;
     align-items: center;
     gap: 11px;
+    min-width: 0;
+    flex: 1;
 }
 
 .tuki-panel-avatar {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.14);
-    font-size: 27px;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid rgba(126, 229, 41, 0.35);
+    background: rgba(126, 229, 41, 0.12);
+    font-size: 23px;
 }
 
 .tuki-eyebrow {
     display: block;
     margin-bottom: 2px;
-    color: #bbf7d0;
+    color: var(--color-lime);
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.8px;
@@ -2639,31 +2857,45 @@ body.tuki-open {
 }
 
 .tuki-panel-header h2 {
-    color: white;
-    font-size: 20px;
-    line-height: 1.1;
+    color: var(--text-white);
+    font-family: var(--font-display);
+    font-size: 17px;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .tuki-icon-button {
-    width: 38px;
-    height: 38px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-glass);
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-    font-size: 25px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-white);
+    font-size: 20px;
     line-height: 1;
     cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.tuki-icon-button:hover {
+    border-color: var(--color-lime);
+    background: rgba(126, 229, 41, 0.15);
+    color: var(--color-lime);
 }
 
 .tuki-context-strip {
     display: flex;
     gap: 6px;
-    padding: 10px 14px;
+    padding: 8px 14px;
     overflow-x: auto;
-    border-bottom: 1px solid var(--color-border);
-    background: #eef8f2;
+    border-bottom: 1px solid rgba(46, 125, 50, 0.32);
+    background: rgba(5, 20, 10, 0.94);
     scrollbar-width: none;
+    flex-shrink: 0;
 }
 
 .tuki-context-strip::-webkit-scrollbar {
@@ -2673,10 +2905,10 @@ body.tuki-open {
 .tuki-context-strip span {
     flex: 0 0 auto;
     padding: 4px 8px;
-    border: 1px solid #cce5d5;
+    border: 1px solid var(--border-forest);
     border-radius: var(--radius-full);
-    background: white;
-    color: var(--color-primary-dark);
+    background: rgba(13, 38, 20, 0.85);
+    color: var(--text-emerald);
     font-size: 10.5px;
     font-weight: 700;
 }
@@ -2685,6 +2917,7 @@ body.tuki-open {
     flex: 1;
     min-height: 0;
     padding: 16px;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     background:
@@ -2716,6 +2949,7 @@ body.tuki-open {
 }
 
 .tuki-message-body {
+    min-width: 0;
     max-width: calc(100% - 39px);
     padding: 11px 13px;
     border: 1px solid #2d6a46;
@@ -2725,6 +2959,7 @@ body.tuki-open {
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
     font-size: 14px;
     line-height: 1.48;
+    overflow-wrap: anywhere;
 }
 
 .tuki-message-user .tuki-message-body {
@@ -2870,6 +3105,43 @@ body.tuki-open {
     cursor: pointer;
 }
 
+/* Chips de repregunta contextual interactiva */
+.tuki-followup-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(22, 128, 82, 0.3);
+}
+
+.tuki-followup-btn {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 4px 10px;
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    border-radius: 9999px;
+    background: rgba(10, 36, 18, 0.85);
+    color: #86efac;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+}
+
+.tuki-followup-btn:hover,
+.tuki-followup-btn:focus-visible {
+    background: rgba(22, 128, 82, 0.45);
+    border-color: #4ade80;
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(74, 222, 128, 0.2);
+    outline: none;
+}
+
 .tuki-form {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -2919,15 +3191,17 @@ body.tuki-open {
 
 .tuki-panel-footer {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr;
+    justify-items: end;
     align-items: center;
     gap: 9px;
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--color-border);
-    background: #eef8f2;
-    color: var(--color-primary-dark);
+    padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(46, 125, 50, 0.35);
+    background: rgba(4, 15, 8, 0.96);
+    color: var(--text-emerald);
     font-size: 10.5px;
     font-weight: 800;
+    flex-shrink: 0;
 }
 
 .tuki-panel-footer label[for="tuki-volume"],
@@ -2935,31 +3209,26 @@ body.tuki-open {
     display: none;
 }
 
-.tuki-panel-footer {
-    grid-template-columns: 1fr;
-    justify-items: end;
-}
-
 .tuki-panel-footer input[type="range"] {
     width: 100%;
-    accent-color: var(--color-primary);
+    accent-color: var(--color-lime);
 }
 
 .tuki-panel-footer button {
-    padding: 6px 9px;
-    border: 1px solid #bfdaca;
+    padding: 6px 10px;
+    border: 1px solid var(--border-forest);
     border-radius: 8px;
-    background: white;
-    color: var(--color-primary-dark);
+    background: rgba(13, 38, 20, 0.85);
+    color: var(--text-emerald);
     font-size: 10.5px;
     font-weight: 800;
     cursor: pointer;
 }
 
 .tuki-panel-footer button.active {
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    color: white;
+    border-color: var(--color-lime);
+    background: rgba(126, 229, 41, 0.16);
+    color: var(--color-lime);
 }
 
 .tuki-fab:focus-visible,
@@ -2999,8 +3268,77 @@ body.tuki-open {
 }
 
 @media (max-width: 768px) {
+    body.tuki-open {
+        overflow: hidden;
+    }
     .tuki-fab {
         bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+    .tuki-panel {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        max-width: 100vw;
+        height: min(76dvh, calc(100dvh - 16px - env(safe-area-inset-top)));
+        max-height: calc(100dvh - 12px - env(safe-area-inset-top));
+        border-radius: 20px 20px 0 0;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+        transform: translateY(100%);
+    }
+    .tuki-panel.open {
+        transform: translateY(0);
+    }
+    .tuki-bottomsheet-handle {
+        display: block;
+        width: 40px;
+        height: 4px;
+        margin: 8px auto 2px;
+        border-radius: 9999px;
+        background: rgba(208, 237, 216, 0.35);
+        flex-shrink: 0;
+    }
+    .tuki-panel.is-minimized {
+        top: auto;
+        right: 94px;
+        bottom: calc(76px + env(safe-area-inset-bottom));
+        left: 10px;
+        width: auto;
+        max-width: calc(100vw - 104px);
+        height: auto;
+        min-height: 56px;
+        border: 1px solid var(--border-forest);
+        border-radius: 14px;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 480px) {
+    .tuki-panel-header {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+    .tuki-panel-avatar {
+        width: 36px;
+        height: 36px;
+        font-size: 21px;
+    }
+    .tuki-panel-header h2 {
+        font-size: 16px;
+    }
+    .tuki-icon-button {
+        width: 34px;
+        height: 34px;
+        font-size: 20px;
+    }
+    .tuki-conversation {
+        padding: 12px;
+    }
+    .tuki-form {
+        padding: 8px 12px 10px;
     }
 }
 
@@ -3592,14 +3930,6 @@ body.tuki-open {
 }
 
 
-/* Variables locales del panel de Tuki (solo aplican dentro de .tuki-panel) */
-.tuki-panel {
-    --color-primary: #168052;
-    --color-primary-dark: #0a3d24;
-    --color-border: #cce5d5;
-    --radius-full: 9999px;
-}
-
 /* Botón flotante compacto: el acceso a Tuki permanece siempre circular. */
 .tuki-fab {
     width: 64px;
@@ -3628,6 +3958,11 @@ body.tuki-open {
     cursor: grabbing;
     transition: none;
     transform: none;
+}
+
+.tuki-fab.has-active-chat {
+    border-color: var(--color-lime);
+    box-shadow: 0 0 0 3px var(--color-lime-glow), 0 12px 26px rgba(0, 0, 0, 0.48);
 }
 
 .tuki-fab-avatar {

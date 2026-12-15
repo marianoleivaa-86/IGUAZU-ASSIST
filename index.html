@@ -27,7 +27,7 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800&display=swap" rel="stylesheet"></noscript>
 
     <!-- Estilos -->
-    <link rel="stylesheet" href="style.css?v=36">
+    <link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
 
@@ -733,7 +733,8 @@
 
 <div id="tuki-backdrop" class="tuki-backdrop hidden" aria-hidden="true"></div>
 
-<aside id="tuki-panel" class="tuki-panel" role="dialog" aria-modal="true" aria-labelledby="tuki-panel-title" aria-hidden="true">
+<aside id="tuki-panel" class="tuki-panel" role="dialog" aria-modal="false" aria-labelledby="tuki-panel-title" aria-hidden="true">
+    <div class="tuki-bottomsheet-handle" aria-hidden="true" title="Deslizar"></div>
     <header class="tuki-panel-header">
         <div class="tuki-panel-identity">
             <span class="tuki-panel-avatar" aria-hidden="true">🦜</span>
@@ -742,7 +743,14 @@
                 <h2 id="tuki-panel-title" data-i18n="chatWithTuki">Chateá con Tuki</h2>
             </div>
         </div>
-        <button id="tuki-close" class="tuki-icon-button" type="button" aria-label="Cerrar asistente">×</button>
+        <div class="tuki-header-actions">
+            <button id="tuki-minimize" class="tuki-icon-button" type="button" aria-label="Minimizar asistente" title="Minimizar asistente" aria-expanded="true" data-i18n-aria-label="minimizeTuki" data-i18n-title="minimizeTuki">
+                <span class="tuki-icon-minimize" aria-hidden="true">−</span>
+            </button>
+            <button id="tuki-close" class="tuki-icon-button" type="button" aria-label="Cerrar asistente" title="Cerrar asistente" data-i18n-aria-label="closeAssistant" data-i18n-title="closeAssistant">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
     </header>
 
     <div class="tuki-context-strip">
@@ -835,7 +843,7 @@
 <script src="data.js"></script>
 <script src="agenda-eventos.js"></script>
 <script src="app.js"></script>
-<script src="tuki-asistente.js?v=33"></script>
+<script src="tuki-asistente.js?v=34"></script>
 
 <script>
   // Service Worker (PWA)

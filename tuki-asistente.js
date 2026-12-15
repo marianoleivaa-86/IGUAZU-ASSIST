@@ -7,6 +7,8 @@
 
 const TukiUIState = {
     abierto: false,
+    minimizado: false,
+    scrollTop: 0,
     ultimoFoco: null,
     esperandoUbicacion: false,
     burbujaTimer: null
@@ -28,14 +30,67 @@ function tukiPlaceText(lugar, campo, fallback = "") {
     return window.I18n?.placeText(lugar, campo) || lugar?.[campo] || fallback;
 }
 
+// Correcciones ortográficas y modismos comunes de turistas
+const TUKI_CORRECCIONES_ORTOGRAFICAS = [
+    [/\bcatartas\b/g, "cataratas"],
+    [/\baripuka\b/g, "aripuca"],
+    [/\bguiraoga\b/g, "guira oga"],
+    [/\bferinha\b/g, "feirinha"],
+    [/\bdutifri\b/g, "duty free"],
+    [/\borario\b/g, "horario"],
+    [/\bpresio\b/g, "precio"],
+    [/\bekonomico\b/g, "economico"],
+    [/\brecomndame\b/g, "recomenda"],
+    [/\brecomiendame\b/g, "recomenda"],
+    [/\balmuerso\b/g, "almuerzo"],
+    [/\brestoran\b/g, "restaurante"],
+    [/\brestorant\b/g, "restaurante"]
+];
+
+function calcularDistanciaLevenshtein(a, b) {
+    if (a === b) return 0;
+    const al = a.length;
+    const bl = b.length;
+    if (al === 0) return bl;
+    if (bl === 0) return al;
+    if (Math.abs(al - bl) > 3) return 99;
+    const matrix = [];
+    for (let i = 0; i <= al; i++) matrix[i] = [i];
+    for (let j = 0; j <= bl; j++) matrix[0][j] = j;
+    for (let i = 1; i <= al; i++) {
+        for (let j = 1; j <= bl; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            matrix[i][j] = Math.min(
+                matrix[i - 1][j] + 1,
+                matrix[i][j - 1] + 1,
+                matrix[i - 1][j - 1] + cost
+            );
+        }
+    }
+    return matrix[al][bl];
+}
+
+function similitudPalabrasTuki(palabraA, palabraB) {
+    if (palabraA === palabraB) return 1.0;
+    const maxLen = Math.max(palabraA.length, palabraB.length);
+    if (maxLen === 0) return 1.0;
+    const dist = calcularDistanciaLevenshtein(palabraA, palabraB);
+    return 1 - (dist / maxLen);
+}
+
 function normalizarConsultaTuki(texto) {
-    return String(texto || "")
+    let limpio = String(texto || "")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .replace(/[^a-z0-9ñ\s]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
+
+    for (const [patron, reemplazo] of TUKI_CORRECCIONES_ORTOGRAFICAS) {
+        limpio = limpio.replace(patron, reemplazo);
+    }
+    return limpio;
 }
 
 function consultaTukiIncluye(texto, terminos) {
@@ -108,40 +163,48 @@ function interpretarConsultaTuki(consulta) {
         ambigua: false
     };
 
-    if (consultaTukiIncluye(texto, ["comer", "como", "comida", "restaurant", "restaurante", "almorzar", "cenar", "gastronomia"])) {
+    // Detección enriquecida con modismos argentinos y jerga turística
+    if (
+        consultaTukiIncluye(texto, ["comer", "comida", "restaurant", "restaurante", "almorzar", "cenar", "gastronomia", "morfar", "morfi", "bajonear", "picar algo", "chiringuito", "bodegon", "asadito", "asado", "pescadito", "surubi", "pacu", "pescado"]) ||
+        /\b(donde|que)\s+como\b/.test(texto)
+    ) {
         intencion.interes = "comida";
-    } else if (consultaTukiIncluye(texto, ["tomar algo", "tragos", "bar", "cerveza", "cerveceria", "noche", "nocturno"])) {
+    } else if (consultaTukiIncluye(texto, ["tomar algo", "tragos", "bar", "cerveza", "cerveceria", "noche", "nocturno", "birra", "birras", "boliche", "joda", "salir"])) {
         intencion.interes = "noche";
-    } else if (consultaTukiIncluye(texto, ["compras", "comprar", "feria", "artesanias", "regalos"])) {
+    } else if (consultaTukiIncluye(texto, ["compras", "comprar", "feria", "artesanias", "regalos", "souvenir", "souvenirs"])) {
         intencion.interes = "compras";
-    } else if (consultaTukiIncluye(texto, ["animales", "aves", "fauna", "tucan", "pajaros"])) {
+    } else if (consultaTukiIncluye(texto, ["animales", "aves", "fauna", "tucan", "pajaros", "bichos", "coati", "yaguarete"])) {
         intencion.interes = "fauna";
-    } else if (consultaTukiIncluye(texto, ["tres paises", "3 paises", "frontera", "hito"])) {
+    } else if (consultaTukiIncluye(texto, ["tres paises", "3 paises", "frontera", "hito", "costanera"])) {
         intencion.interes = "tres_paises";
-    } else if (consultaTukiIncluye(texto, ["cataratas", "naturaleza", "selva", "sendero", "cascada"])) {
+    } else if (consultaTukiIncluye(texto, ["cataratas", "naturaleza", "selva", "sendero", "cascada", "saltos"])) {
         intencion.interes = "naturaleza";
-    } else if (consultaTukiIncluye(texto, ["pasear", "paseo", "caminar", "visitar"])) {
+    } else if (consultaTukiIncluye(texto, ["pasear", "paseo", "caminar", "visitar", "pegar una vuelta", "paseito", "despejarme"])) {
         intencion.interes = "paseos";
-    } else if (consultaTukiIncluye(texto, ["hacer", "actividad", "actividades", "plan"])) {
+    } else if (consultaTukiIncluye(texto, ["hacer", "actividad", "actividades", "plan", "hacer algo copado", "que onda", "que hay para hacer"])) {
         intencion.interes = "actividades";
     }
 
-    if (consultaTukiIncluye(texto, ["pareja", "romantico", "romantica", "novio", "novia"])) {
+    if (consultaTukiIncluye(texto, ["pareja", "romantico", "romantica", "novio", "novia", "jermu", "patrona", "marido", "mujer", "esposo", "esposa", "cita"])) {
         intencion.compania = "pareja";
-    } else if (consultaTukiIncluye(texto, ["chicos", "niños", "ninos", "hijos", "nenes"])) {
+    } else if (consultaTukiIncluye(texto, ["chicos", "niños", "ninos", "hijos", "nenes", "pibes", "bendis", "infantil", "con nenes"])) {
         intencion.compania = "niños";
-    } else if (consultaTukiIncluye(texto, ["familia", "familiar"])) {
+    } else if (consultaTukiIncluye(texto, ["familia", "familiar", "con la familia", "en familia"])) {
         intencion.compania = "familia";
-    } else if (consultaTukiIncluye(texto, ["amigos", "grupo"])) {
+    } else if (consultaTukiIncluye(texto, ["amigos", "grupo", "los vagos", "con los pibes de viaje", "con amigos", "la banda"])) {
         intencion.compania = "amigos";
-    } else if (consultaTukiIncluye(texto, ["solo", "sola"])) {
+    } else if (consultaTukiIncluye(texto, ["solo", "sola", "solo como loco malo", "viajo solo", "ando solo", "de mochilero", "viajo sola"])) {
         intencion.compania = "solo";
     }
 
-    if (consultaTukiIncluye(texto, ["poco presupuesto", "economico", "economica", "barato", "gratis", "gratuito"])) {
+    if (consultaTukiIncluye(texto, ["poco presupuesto", "economico", "economica", "barato", "barata", "gratis", "gratuito", "gasolero", "gasolera", "baratito", "baratita", "dos mangos", "unos mangos", "cuidar el bolsillo", "no gastar mucho", "sin guita", "poca plata"])) {
         intencion.presupuesto = "economico";
-    } else if (consultaTukiIncluye(texto, ["sin limite", "alto presupuesto", "premium"])) {
+    } else if (consultaTukiIncluye(texto, ["sin limite", "alto presupuesto", "premium", "salado", "arrancan la cabeza", "cheto", "lujoso"])) {
         intencion.presupuesto = "alto";
+    }
+
+    if (consultaTukiIncluye(texto, ["se cae el cielo", "diluvia", "llueve a cantaros", "chaparron", "chaparrones", "tormenta", "llovizna", "mojarse"])) {
+        intencion.lluvia = true;
     }
 
     if (consultaTukiIncluye(texto, ["dos horas", "2 horas", "2 hs", "una hora", "1 hora", "1 hs"])) {
@@ -394,6 +457,27 @@ function resolverReferenciaLugarTuki(intencion, contexto) {
     const referenciaDemostrativa = detectarReferenciaAmbiguaTuki(texto) || /\b(ese lugar|esa opcion|esos lugares|de esos)\b/.test(texto);
     const consultaMasCercano = intencion.cerca && /\b(cual|cuales|queda|quedan|mas cerca|cercano)\b/.test(texto);
     const consultaComparativaPrecio = intencion.consultaPrecio && /\b(mas barato|mas economico|cuesta menos|mas caro)\b/.test(texto);
+    const consultaTechadoLugar = (intencion.lluvia || /\b(techad[oa]|cubiert[oa]|bajo techo|si llueve|lluvia)\b/.test(texto)) && (tieneReferenciaExplicita || Boolean(lugarConversacional) || indice !== null);
+    if (consultaTechadoLugar && (lugares.length > 0 || lugarConversacional)) {
+        let indiceReal = indice === -1 ? lugares.length - 1 : indice;
+        if (indiceReal === null && lugares.length === 1) indiceReal = 0;
+        const candidatos = (indiceReal !== null && indiceReal >= 0 && indiceReal < lugares.length)
+            ? [lugares[indiceReal]]
+            : (lugares.length === 1 ? lugares : (lugarConversacional ? [lugarConversacional] : []));
+        if (candidatos.length === 1) {
+            const l = candidatos[0];
+            const esBajoTecho = !l.alAireLibre;
+            const nombre = tukiPlaceText(l, "nombre", l.nombre);
+            const respuestaLluvia = esBajoTecho
+                ? `Sí, ${nombre} es una actividad bajo techo/cubierta, ideal para disfrutar en días de lluvia.`
+                : `${nombre} es una experiencia al aire libre; en caso de lluvia persistente conviene consultar el estado de senderos o llevar protección impermeable.`;
+            return {
+                texto: respuestaLluvia,
+                lugares: [l], contexto, intencion, fuenteUbicacion: null, exacta: true, preservarReferenciasTuki: true
+            };
+        }
+    }
+
     const consultaActividadEnLugar = detectarConsultaContextualLugarTuki(texto) && /\b(hacer|actividad|actividades|experiencia|experiencias)\b/.test(texto);
     const consultaCircuitosEnLugar = /\bcircuitos?\b/.test(texto) && Boolean(lugarConversacional || lugares.length);
     const consultaPrecioEntradaEnLugar = intencion.consultaPrecio && /\b(entrar|entrada|ingreso)\b/.test(texto) && (tieneReferenciaExplicita || Boolean(lugarConversacional));
@@ -617,6 +701,27 @@ function generarVariantesNombreLugarTuki(nombreOriginal) {
     const completo = normalizarConsultaTuki(nombreOriginal);
     if (completo.length >= 5) variantes.add(completo);
 
+    // Variantes conocidas para Parque Nacional Iguazú / Cataratas
+    if (completo.includes("parque nacional iguazu") || completo.includes("cataratas")) {
+        variantes.add("cataratas");
+        variantes.add("cataratas del iguazu");
+    }
+
+    // Si el nombre contiene conjunciones o barras (ej. "Centro de Puerto Iguazú y La Feirinha"), procesar cada parte
+    if (nombreOriginal.includes(" y ") || nombreOriginal.includes("/")) {
+        const partes = String(nombreOriginal || "").split(/\s+y\s+|\s*\/\s*/);
+        for (const parte of partes) {
+            const parteLimpia = normalizarConsultaTuki(parte);
+            if (parteLimpia.length >= 4 && !TUKI_PALABRAS_GENERICAS_LUGAR.has(parteLimpia)) {
+                variantes.add(parteLimpia);
+                const parteSinArt = normalizarConsultaTuki(parteLimpia.replace(/^(el|la|los|las)\s+/g, ""));
+                if (parteSinArt.length >= 4 && !TUKI_PALABRAS_GENERICAS_LUGAR.has(parteSinArt)) {
+                    variantes.add(parteSinArt);
+                }
+            }
+        }
+    }
+
     // 1. Sin texto entre paréntesis: ej. "Güirá Oga (Casa de los Pájaros)" -> "guira oga"
     const sinParentesis = normalizarConsultaTuki(String(nombreOriginal || "").replace(/\(.*?\)/g, ""));
     if (sinParentesis.length >= 5) variantes.add(sinParentesis);
@@ -637,13 +742,23 @@ function generarVariantesNombreLugarTuki(nombreOriginal) {
         variantes.add(sinGeo);
     }
 
-    // 4. Sin sufijos de rubro o establecimiento comunes
+    // 4. Sin artículo inicial ("la aripuca" -> "aripuca", "la feirinha" -> "feirinha")
+    const sinArticulo = normalizarConsultaTuki(sinGeo.replace(/^(el|la|los|las)\s+/g, ""));
+    if (sinArticulo.length >= 4 && !TUKI_PALABRAS_GENERICAS_LUGAR.has(sinArticulo)) {
+        variantes.add(sinArticulo);
+    }
+
+    // 5. Sin sufijos de rubro o establecimiento comunes
     const sinRubro = normalizarConsultaTuki(
         sinGeo
             .replace(/\b(restaurant|restaurante|trattoria|cerveceria|terraza|hotel|resort|shopping mall|disco|lounge|night club|bar)\b/g, "")
     );
     if (sinRubro.length >= 4 && !TUKI_PALABRAS_GENERICAS_LUGAR.has(sinRubro)) {
         variantes.add(sinRubro);
+        const sinRubroArt = normalizarConsultaTuki(sinRubro.replace(/^(el|la|los|las)\s+/g, ""));
+        if (sinRubroArt.length >= 4 && !TUKI_PALABRAS_GENERICAS_LUGAR.has(sinRubroArt)) {
+            variantes.add(sinRubroArt);
+        }
     }
 
     return Array.from(variantes);
@@ -676,6 +791,31 @@ function buscarLugarMencionadoTuki(textoConsulta, listaLugares = lugaresReales) 
             const patron = new RegExp(`(^|\\s)${variante}(\\s|$)`);
             if (patron.test(texto)) {
                 return lugar;
+            }
+        }
+    }
+
+    // Pasada 3: coincidencia difusa (fuzzy match) para errores ortográficos en palabras clave de lugares
+    const palabrasConsulta = texto.split(" ").filter(p => p.length >= 4);
+    for (const { lugar, variantes } of variantesPorLugar) {
+        for (const variante of variantes) {
+            if (TUKI_PALABRAS_GENERICAS_LUGAR.has(variante)) continue;
+            if (!variante.includes(" ") && variante.length >= 5) {
+                for (const p of palabrasConsulta) {
+                    if (similitudPalabrasTuki(p, variante) >= 0.82) {
+                        return lugar;
+                    }
+                }
+            } else if (variante.includes(" ")) {
+                const palabrasVar = variante.split(" ");
+                if (palabrasVar.length <= palabrasConsulta.length) {
+                    for (let i = 0; i <= palabrasConsulta.length - palabrasVar.length; i++) {
+                        const sub = palabrasConsulta.slice(i, i + palabrasVar.length).join(" ");
+                        if (similitudPalabrasTuki(sub, variante) >= 0.84) {
+                            return lugar;
+                        }
+                    }
+                }
             }
         }
     }
@@ -1110,8 +1250,57 @@ function resolverConsultaTukiInterna(consulta, opciones = {}) {
     };
 }
 
+function generarRepreguntasContextualesTuki(respuesta, intencion, contexto) {
+    const lugares = Array.isArray(respuesta?.lugares) ? respuesta.lugares : [];
+    const repreguntas = [];
+
+    if (lugares.length === 1) {
+        const l = lugares[0];
+        const nombre = tukiPlaceText(l, "nombre", l.nombre);
+        if (!intencion?.consultaHorario) {
+            repreguntas.push(`¿Qué horario tiene ${nombre}?`);
+        }
+        if (!intencion?.consultaPrecio) {
+            repreguntas.push(`¿Cuánto cuesta entrar a ${nombre}?`);
+        }
+        if (!intencion?.cerca) {
+            repreguntas.push(`¿Cómo llego a ${nombre}?`);
+        }
+        if (l.alAireLibre) {
+            repreguntas.push(`¿Se puede visitar ${nombre} si llueve?`);
+        } else {
+            repreguntas.push("¿Qué otra opción bajo techo me recomendás?");
+        }
+    } else if (lugares.length > 1) {
+        repreguntas.push("¿Cuál de estos queda más cerca?");
+        repreguntas.push("¿Cuál es la opción más económica?");
+        if (intencion?.interes === "comida") {
+            repreguntas.push("¿Tienen opciones al aire libre?");
+        } else {
+            repreguntas.push("¿El segundo lugar está abierto ahora?");
+        }
+    } else if (intencion?.esAgenda) {
+        repreguntas.push("¿Qué eventos hay este fin de semana?");
+        repreguntas.push("¿Hay actividades gratuitas hoy?");
+    } else if (intencion?.lluvia) {
+        repreguntas.push("¿Dónde puedo comer bajo techo?");
+        repreguntas.push("¿El Parque Nacional abre con lluvia?");
+    } else {
+        repreguntas.push("¿Qué me recomendás hacer ahora?");
+        repreguntas.push("¿Dónde puedo comer algo típico?");
+        repreguntas.push("¿Qué opciones hay para la noche?");
+    }
+
+    return repreguntas.slice(0, 3);
+}
+
 function resolverConsultaTuki(consulta, opciones = {}) {
     const respuesta = resolverConsultaTukiInterna(consulta, opciones);
+    if (respuesta && typeof respuesta === "object") {
+        const intencion = respuesta.intencion || interpretarConsultaTuki(consulta);
+        const contexto = respuesta.contexto || construirContextoTuki(intencion);
+        respuesta.repreguntas = generarRepreguntasContextualesTuki(respuesta, intencion, contexto);
+    }
     if (respuesta?.preservarReferenciasTuki) {
         const { preservarReferenciasTuki, ...respuestaPublica } = respuesta;
         return respuestaPublica;
@@ -1258,6 +1447,12 @@ function agregarRespuestaTuki(respuesta) {
         indicador.remove();
     }
 
+    const followupsHtml = Array.isArray(respuesta.repreguntas) && respuesta.repreguntas.length > 0
+        ? `<div class="tuki-followup-prompts" aria-label="Preguntas sugeridas de seguimiento">
+            ${respuesta.repreguntas.map(r => `<button type="button" class="tuki-followup-btn" data-tuki-question="${escaparAttr(r)}">${escapar(r)}</button>`).join("")}
+           </div>`
+        : "";
+
     const mensaje = document.createElement("article");
     mensaje.className = "tuki-message tuki-message-assistant";
     mensaje.innerHTML = `
@@ -1266,6 +1461,7 @@ function agregarRespuestaTuki(respuesta) {
             <p>${escapar(respuesta.texto || tukiText("tukiNoExact", "No encontré una respuesta exacta, pero puedo ayudarte con actividades, comida, clima y lugares cercanos."))}</p>
             ${crearTarjetasTuki(respuesta.lugares || [], respuesta.contexto)}
             ${crearTarjetasAgendaTuki(respuesta.eventos || [])}
+            ${followupsHtml}
         </div>
     `;
 
@@ -1358,7 +1554,7 @@ function iniciarArrastreTukiFab(fab) {
     if (typeof window.PointerEvent !== "function") return;
 
     fab.addEventListener("pointerdown", evento => {
-        if (!evento.isPrimary || (evento.pointerType === "mouse" && evento.button !== 0) || TukiUIState.abierto) return;
+        if (!evento.isPrimary || (evento.pointerType === "mouse" && evento.button !== 0) || (TukiUIState.abierto && !TukiUIState.minimizado)) return;
         const rect = fab.getBoundingClientRect();
         tukiFabDragState = {
             pointerId: evento.pointerId,
@@ -1421,17 +1617,59 @@ function iniciarArrastreTukiFab(fab) {
     window.visualViewport?.addEventListener("resize", limitarAlViewport);
 }
 
+function cerrarMenuPrincipalSiAbierto() {
+    const menuPanel = document.querySelector("#main-menu-panel");
+    if (menuPanel && !menuPanel.classList.contains("hidden")) {
+        document.querySelector("#main-menu-close")?.click();
+    }
+}
+
+function sincronizarBotonMinimizarTuki(minimizado, abierto = true) {
+    const minimizeBtn = document.querySelector("#tuki-minimize");
+    if (!minimizeBtn) return;
+
+    const etiqueta = minimizado
+        ? tukiText("restoreTuki", "Restaurar asistente")
+        : tukiText("minimizeTuki", "Minimizar asistente");
+    minimizeBtn.setAttribute("aria-expanded", String(Boolean(abierto && !minimizado)));
+    minimizeBtn.setAttribute("aria-label", etiqueta);
+    minimizeBtn.setAttribute("title", etiqueta);
+    const icon = minimizeBtn.querySelector?.(".tuki-icon-minimize");
+    if (icon) icon.textContent = minimizado ? "+" : "−";
+}
+
+function enfocarControlTuki(elemento) {
+    if (elemento && typeof elemento.focus === "function") {
+        elemento.focus();
+    }
+}
+
+function obtenerElementosEnfocablesTuki(panel) {
+    if (!panel || typeof panel.querySelectorAll !== "function") return [];
+    const candidatos = Array.from(panel.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    return candidatos.filter(el => {
+        if (el.disabled || el.getAttribute?.("aria-hidden") === "true") return false;
+        if (TukiUIState.minimizado && el.closest && !el.closest(".tuki-panel-header")) return false;
+        if (typeof el.getClientRects === "function") {
+            return el.offsetParent !== null || el.getClientRects().length > 0;
+        }
+        return true;
+    });
+}
+
 function abrirTuki() {
     const panel = document.querySelector("#tuki-panel");
     const backdrop = document.querySelector("#tuki-backdrop");
     const fab = document.querySelector("#tuki-fab");
     const input = document.querySelector("#tuki-input");
-    if (!fab || !panel || !backdrop) return;
+    if (!panel || !fab) return;
 
-    const menuPanel = document.querySelector("#main-menu-panel");
-    if (menuPanel && !menuPanel.classList.contains("hidden")) {
-        document.querySelector("#main-menu-close")?.click();
+    if (TukiUIState.abierto && TukiUIState.minimizado) {
+        restaurarTuki();
+        return;
     }
+
+    cerrarMenuPrincipalSiAbierto();
     if (typeof window.cerrarFichaClima === "function") {
         window.cerrarFichaClima();
     }
@@ -1441,35 +1679,128 @@ function abrirTuki() {
     if (TukiUIState.burbujaTimer) clearTimeout(TukiUIState.burbujaTimer);
     TukiUIState.ultimoFoco = document.activeElement;
     TukiUIState.abierto = true;
+    TukiUIState.minimizado = false;
     panel.classList.add("open");
+    panel.classList.remove("is-minimized");
     panel.setAttribute("aria-hidden", "false");
-    backdrop.classList.remove("hidden");
-    backdrop.setAttribute("aria-hidden", "false");
+    if (backdrop) {
+        backdrop.classList.add("hidden");
+        backdrop.setAttribute("aria-hidden", "true");
+    }
     fab.setAttribute("aria-expanded", "true");
+    fab.classList.remove("has-active-chat");
+    sincronizarBotonMinimizarTuki(false, true);
     document.body.classList.add("tuki-open");
     actualizarContextoVisualTuki();
     actualizarControlSonidoTuki();
-    window.setTimeout(() => input?.focus(), 180);
+    enfocarControlTuki(input);
+    window.setTimeout(() => enfocarControlTuki(input), 180);
+}
+
+function minimizarTuki() {
+    const panel = document.querySelector("#tuki-panel");
+    const backdrop = document.querySelector("#tuki-backdrop");
+    const fab = document.querySelector("#tuki-fab");
+    const minimizeBtn = document.querySelector("#tuki-minimize");
+    const conversacion = document.querySelector("#tuki-conversation");
+    if (!panel) return;
+
+    if (conversacion && Number.isFinite(conversacion.scrollTop)) {
+        TukiUIState.scrollTop = conversacion.scrollTop;
+    }
+
+    TukiUIState.abierto = true;
+    TukiUIState.minimizado = true;
+    panel.classList.add("open", "is-minimized");
+    panel.setAttribute("aria-hidden", "false");
+    sincronizarBotonMinimizarTuki(true, true);
+    if (backdrop) {
+        backdrop.classList.add("hidden");
+        backdrop.setAttribute("aria-hidden", "true");
+    }
+    if (fab) {
+        fab.classList.add("has-active-chat");
+        fab.setAttribute("aria-expanded", "false");
+    }
+    document.body.classList.remove("tuki-open");
+    enfocarControlTuki(minimizeBtn || fab);
+}
+
+function restaurarTuki() {
+    const panel = document.querySelector("#tuki-panel");
+    const backdrop = document.querySelector("#tuki-backdrop");
+    const fab = document.querySelector("#tuki-fab");
+    const input = document.querySelector("#tuki-input");
+    const minimizeBtn = document.querySelector("#tuki-minimize");
+    const conversacion = document.querySelector("#tuki-conversation");
+    if (!panel) return;
+
+    cerrarMenuPrincipalSiAbierto();
+    if (typeof window.cerrarFichaClima === "function") {
+        window.cerrarFichaClima();
+    }
+
+    TukiUIState.abierto = true;
+    TukiUIState.minimizado = false;
+    panel.classList.remove("is-minimized");
+    panel.classList.add("open");
+    panel.setAttribute("aria-hidden", "false");
+    sincronizarBotonMinimizarTuki(false, true);
+    if (backdrop) {
+        backdrop.classList.add("hidden");
+        backdrop.setAttribute("aria-hidden", "true");
+    }
+    if (fab) {
+        fab.classList.remove("has-active-chat");
+        fab.setAttribute("aria-expanded", "true");
+    }
+    document.body.classList.add("tuki-open");
+    if (conversacion && Number.isFinite(TukiUIState.scrollTop)) {
+        conversacion.scrollTop = TukiUIState.scrollTop;
+    }
+    enfocarControlTuki(input || minimizeBtn);
+    window.setTimeout(() => enfocarControlTuki(input), 120);
+}
+
+function toggleMinimizarTuki() {
+    if (!TukiUIState.abierto) {
+        abrirTuki();
+        return;
+    }
+    if (TukiUIState.minimizado) {
+        restaurarTuki();
+    } else {
+        minimizarTuki();
+    }
 }
 
 function cerrarTuki() {
     const panel = document.querySelector("#tuki-panel");
     const backdrop = document.querySelector("#tuki-backdrop");
     const fab = document.querySelector("#tuki-fab");
-    if (!panel || !backdrop || !fab) return;
+    if (!panel || !fab) return;
 
     TukiUIState.abierto = false;
-    panel.classList.remove("open");
+    TukiUIState.minimizado = false;
+    TukiUIState.scrollTop = 0;
+    panel.classList.remove("open", "is-minimized");
     panel.setAttribute("aria-hidden", "true");
-    backdrop.classList.add("hidden");
-    backdrop.setAttribute("aria-hidden", "true");
-    fab.setAttribute("aria-expanded", "false");
-    document.body.classList.remove("tuki-open");
-    if (fab && typeof fab.focus === "function") {
-        fab.focus();
-    } else if (TukiUIState.ultimoFoco && typeof TukiUIState.ultimoFoco.focus === "function") {
-        TukiUIState.ultimoFoco.focus();
+    if (backdrop) {
+        backdrop.classList.add("hidden");
+        backdrop.setAttribute("aria-hidden", "true");
     }
+    fab.setAttribute("aria-expanded", "false");
+    fab.classList.remove("has-active-chat");
+    sincronizarBotonMinimizarTuki(false, false);
+    document.body.classList.remove("tuki-open");
+
+    const focoPrevio = TukiUIState.ultimoFoco;
+    TukiUIState.ultimoFoco = null;
+    const focoPrevioValido = focoPrevio &&
+        focoPrevio !== document.body &&
+        (focoPrevio.isConnected ?? true) &&
+        !panel.contains?.(focoPrevio);
+    enfocarControlTuki(focoPrevioValido ? focoPrevio : fab);
 }
 
 async function responderConsultaTuki(consulta, opciones = {}) {
@@ -1571,6 +1902,7 @@ window.addEventListener("iguazu-language-changed", () => {
 
 function initTukiAsistente() {
     const fab = document.querySelector("#tuki-fab");
+    const minimize = document.querySelector("#tuki-minimize");
     const close = document.querySelector("#tuki-close");
     const backdrop = document.querySelector("#tuki-backdrop");
     const form = document.querySelector("#tuki-form");
@@ -1582,9 +1914,25 @@ function initTukiAsistente() {
     if (!fab || !close || !backdrop || !form || !input || !conversacion) return;
 
     iniciarArrastreTukiFab(fab);
-    fab.addEventListener("click", abrirTuki);
+    fab.addEventListener("click", () => {
+        if (TukiUIState.abierto && TukiUIState.minimizado) {
+            restaurarTuki();
+            return;
+        }
+        abrirTuki();
+    });
+    if (minimize) minimize.addEventListener("click", toggleMinimizarTuki);
     close.addEventListener("click", cerrarTuki);
     backdrop.addEventListener("click", cerrarTuki);
+
+    if (conversacion && typeof conversacion.addEventListener === "function") {
+        conversacion.addEventListener("click", evento => {
+            const btn = evento.target?.closest?.(".tuki-followup-btn");
+            if (btn && btn.dataset.tukiQuestion) {
+                enviarConsultaTuki(btn.dataset.tukiQuestion);
+            }
+        });
+    }
 
     document.querySelectorAll("[data-tuki-question]").forEach(boton => {
         boton.addEventListener("click", () => enviarConsultaTuki(boton.dataset.tukiQuestion));
@@ -1615,26 +1963,33 @@ function initTukiAsistente() {
         const tarjeta = evento.target.closest("[data-tuki-place]");
         if (!tarjeta) return;
         const nombre = tarjeta.dataset.tukiPlace;
-        cerrarTuki();
+        minimizarTuki();
         mostrarDetalle(nombre);
     });
 
     document.addEventListener("keydown", evento => {
         if (!TukiUIState.abierto) return;
+        const panel = document.querySelector("#tuki-panel");
+        if (!panel) return;
 
         if (evento.key === "Escape") {
+            if (TukiUIState.minimizado) {
+                const activo = document.activeElement;
+                if (activo && panel.contains?.(activo)) {
+                    evento.preventDefault();
+                    cerrarTuki();
+                }
+                return;
+            }
             evento.preventDefault();
             cerrarTuki();
             return;
         }
 
         if (evento.key === "Tab") {
-            const panel = document.querySelector("#tuki-panel");
-            if (!panel) return;
+            if (TukiUIState.minimizado) return;
 
-            const focusable = Array.from(panel.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
-                .filter(el => !el.disabled && el.getAttribute("aria-hidden") !== "true" && (el.offsetParent !== null || el.getClientRects().length > 0));
-
+            const focusable = obtenerElementosEnfocablesTuki(panel);
             if (!focusable.length) {
                 evento.preventDefault();
                 return;
@@ -1690,7 +2045,12 @@ if (document.readyState === "loading") {
 
 window.TukiAsistente = {
     abrir: abrirTuki,
+    minimizar: minimizarTuki,
+    restaurar: restaurarTuki,
+    toggleMinimizar: toggleMinimizarTuki,
     cerrar: cerrarTuki,
+    estaAbierto: () => TukiUIState.abierto,
+    estaMinimizado: () => TukiUIState.minimizado,
     enviar: enviarConsultaTuki,
     interpretar: interpretarConsultaTuki,
     resolver: resolverConsultaTuki,
